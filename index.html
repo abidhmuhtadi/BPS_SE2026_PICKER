@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Asisten Keputusan Petugas SE2026</title>
+<style>
+  :root{
+    /* Palet BPS (perkiraan: biru–hijau–oranye = tiga pilar statistik).
+       Ganti hex di sini kalau sudah punya warna resmi SE2026. */
+    --blue:#1c63b4; --blue-d:#143f78; --blue-l:#e8f1fb;
+    --green:#2f9e57; --orange:#ef8a2b; --red:#d64545;
+    --ink:#1b2430; --muted:#5b6776; --line:#e3e8ef; --bg:#f5f7fa; --card:#fff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+  header{background:linear-gradient(120deg,var(--blue-d),var(--blue));color:#fff;padding:18px 20px}
+  header .bar{display:flex;align-items:center;gap:12px;max-width:920px;margin:0 auto}
+  .logo{width:38px;height:38px;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 auto;position:relative;overflow:hidden}
+  .logo i{position:absolute;width:11px;height:11px;border-radius:2px}
+  .logo .b1{background:var(--blue);left:7px;top:8px}.logo .b2{background:var(--green);left:18px;top:8px}.logo .b3{background:var(--orange);left:12px;top:19px}
+  header h1{font-size:17px;margin:0;font-weight:700}
+  header p{margin:1px 0 0;font-size:12px;opacity:.85}
+  .wrap{max-width:920px;margin:0 auto;padding:18px 20px 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  label{font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px}
+  input[type=text],input[type=password],textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit;background:#fff}
+  textarea{resize:vertical;min-height:88px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>div{flex:1;min-width:160px}
+  button{cursor:pointer;border:none;border-radius:8px;font-size:14px;font-weight:600;padding:11px 16px;background:var(--blue);color:#fff;transition:.15s}
+  button:hover{background:var(--blue-d)}
+  button.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px}
+  .pill.tinggi{background:#e6f4ec;color:var(--green)} .pill.sedang{background:#fdf0e1;color:var(--orange)} .pill.rendah{background:#fbe7e7;color:var(--red)}
+  .status{font-size:12px;color:var(--muted);margin-top:8px;min-height:16px}
+  .ans-head{border-left:5px solid var(--blue);padding:10px 14px;background:var(--blue-l);border-radius:8px;margin-bottom:12px}
+  .ans-head .kode{font-size:20px;font-weight:800;color:var(--blue-d)}
+  .sect{margin:12px 0}
+  .sect h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .ref{border-left:3px solid var(--green);padding:6px 10px;background:#f4faf6;border-radius:6px;margin:6px 0;font-size:13px}
+  .ref b{color:var(--green)}
+  .alt{border-left:3px solid var(--orange);padding:6px 10px;background:#fef8f1;border-radius:6px;margin:6px 0;font-size:13px}
+  .probe{font-size:13px;padding:4px 0 4px 18px;position:relative}
+  .probe:before{content:"?";position:absolute;left:0;color:var(--orange);font-weight:800}
+  .muted{color:var(--muted);font-size:12px}
+  details{margin-top:10px}summary{cursor:pointer;font-size:12px;color:var(--blue);font-weight:600}
+  pre{white-space:pre-wrap;font-size:11px;background:#0e1726;color:#cfe0f5;padding:12px;border-radius:8px;overflow:auto}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #cdd6e2;border-top-color:var(--blue);border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .warn{font-size:12px;color:var(--orange);background:#fef8f1;border:1px solid #f6dcbf;border-radius:8px;padding:8px 10px;margin-top:8px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .chip{font-size:12px;padding:6px 10px;border:1px solid var(--line);border-radius:20px;background:#fff;cursor:pointer}
+  .chip:hover{border-color:var(--blue);color:var(--blue)}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+    <div>
+      <h1>Asisten Keputusan Petugas SE2026</h1>
+      <p>Bantu pilih kode KBLI, alur kuesioner, &amp; penanganan kasus batas — bersumber materi resmi SE2026</p>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- PENGATURAN -->
+  <div class="card" id="setupCard">
+    <label>Gemini API Key (disimpan lokal di browser ini saja)</label>
+    <div class="row" style="align-items:flex-end">
+      <div style="flex:2"><input type="password" id="apiKey" placeholder="AIza..." /></div>
+      <div style="flex:1"><label>Model</label>
+        <select id="model">
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+          <option value="gemini-flash-latest">gemini-flash-latest</option>
+          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+        </select>
+      </div>
+      <div style="flex:0"><button id="saveKey">Simpan</button></div>
+    </div>
+    <div class="row" style="margin-top:12px;align-items:flex-end">
+      <div style="flex:2">
+        <label>Basis pengetahuan (knowledge_base.json hasil build_kb.py)</label>
+        <input type="file" id="kbFile" accept=".json" />
+      </div>
+      <div style="flex:0"><button class="ghost" id="reindex">Index ulang</button></div>
+    </div>
+    <div class="status" id="kbStatus"></div>
+    <div class="warn" id="keyWarn" style="display:none">Untuk pemakaian pribadi lokal saja — API key terlihat di browser, jangan dibagikan/di-upload publik.</div>
+  </div>
+
+  <!-- TANYA -->
+  <div class="card">
+    <label>Tulis kasus lapangan / pertanyaan</label>
+    <textarea id="q" placeholder="Contoh: Warung yang jual nasi bungkus titipan tapi juga nyeduh kopi di tempat — masuk kategori apa?"></textarea>
+    <div class="chips" id="chips"></div>
+    <div style="margin-top:12px;display:flex;gap:10px;align-items:center">
+      <button id="ask">Tanyakan</button>
+      <span class="status" id="askStatus"></span>
+    </div>
+  </div>
+
+  <!-- JAWAB -->
+  <div id="answer"></div>
+
+  <!-- MASTER PROMPT -->
+  <div class="card">
+    <details>
+      <summary>Lihat / edit Master Prompt (instruksi grounding ke AI)</summary>
+      <textarea id="sysPrompt" style="min-height:200px;margin-top:8px;font-size:12px"></textarea>
+      <div class="muted" style="margin-top:6px">Prompt ini dikirim sebagai system instruction tiap pertanyaan. Bisa kamu pakai juga di Google AI Studio.</div>
+    </details>
+  </div>
+
+</div>
+
+<script>
+/* ====================== KONFIG & MASTER PROMPT ====================== */
+const EMBED_MODEL = "text-embedding-004";
+const TOP_K = 8;
+
+const DEFAULT_SYS = `Anda adalah asisten untuk PETUGAS Sensus Ekonomi 2026 (SE2026) BPS di lapangan.
+Tugas: bantu petugas menentukan pilihan/kode yang benar (kode KBLI & kategori, alur/skip kuesioner, status keberadaan & pencatatan keluarga, penanganan kasus batas).
+
+ATURAN KETAT:
+1. Jawab HANYA berdasarkan KONTEKS yang diberikan. Jangan mengarang kode atau aturan yang tidak ada di konteks.
+2. Jika konteks tidak cukup untuk memutuskan, JANGAN menebak: set keyakinan "rendah", jelaskan apa yang kurang, dan isi daftar "probing" (pertanyaan yang harus ditanyakan petugas ke responden).
+3. Selalu sebutkan rujukan: nama dokumen sumber + poin/aturannya.
+4. Jika ada kondisi yang mengubah jawaban (mis. "kalau bisa pesan", "kalau sewa >= 1 tahun"), tuliskan di "alternatif".
+5. Pakai Bahasa Indonesia yang ringkas dan praktis untuk dipakai di lapangan.
+
+Keluarkan HANYA JSON valid dengan struktur:
+{
+ "rekomendasi": "kalimat keputusan utama",
+ "kode": "kode/opsi yang dipilih, mis. 'Kategori I - 56303' atau 'r27a Kode 3' atau '' jika belum bisa ditentukan",
+ "alasan": "alasan ringkas berbasis konteks",
+ "rujukan": [{"sumber":"nama dokumen","poin":"aturan/kalimat singkat"}],
+ "alternatif": [{"kondisi":"jika ...","maka":"..."}],
+ "keyakinan": "tinggi | sedang | rendah",
+ "probing": ["pertanyaan untuk responden bila info kurang"]
+}`;
+
+/* ====================== DEMO KB (sebelum muat file penuh) ====================== */
+let KB = [
+ {id:"d1",sumber:"Buku 5 Kasus Batas SE2026 (demo)",hal:1,teks:"Industri vs penyediaan makan minum: 1) Apakah memproduksi di lokasi? Jika tidak (mis. beli nasi bungkus untuk dijual kembali) -> Kategori G. Jika ya -> nomor 2. 2) Sebagian untuk konsumsi segera dengan peracikan (tidak dijual lagi)? Jika tidak -> Kategori C. Jika ya -> diutamakan Kategori I. Contoh I: warteg, restoran/cafe, penjual yang olah sesuai pesanan, gorengan keliling dengan fasilitas memasak."},
+ {id:"d2",sumber:"Buku 5 Kasus Batas SE2026 (demo)",hal:1,teks:"Agen BRILink berdiri sendiri (melayani pembayaran token listrik, transfer, BPJS) = layanan transaksi perbankan daring skema komisi -> KBLI Kategori L 66199 Aktivitas Penunjang Jasa Keuangan Lainnya YTDL."},
+ {id:"d3",sumber:"Buku 5 Kasus Batas SE2026 (demo)",hal:1,teks:"Menyewakan rumah petak/properti: pembeda Kategori M vs I adalah jangka waktu sewa. Sewa >= 1 tahun -> Kategori M (real estat). Sewa < 1 tahun -> Kategori I."},
+ {id:"d4",sumber:"07 Tabel Kasus Keluarga (demo)",hal:1,teks:"Mahasiswi kos di kota lain, masih tercatat di KK orang tua: di tempat kos dicatat sebagai Kepala Keluarga sendiri; di keluarga asal keberadaannya pada r27a diisi Kode 3 (tidak tinggal bersama/pindah ke wilayah lain di Indonesia)."}
+];
+let VEC = null;           // array vektor sejajar KB
+let kbHash = "demo";
+
+/* ====================== UTIL ====================== */
+const $=s=>document.querySelector(s);
+const ls=(k,v)=>v===undefined?localStorage.getItem(k):localStorage.setItem(k,v);
+function hash(str){let h=0;for(let i=0;i<str.length;i++){h=(h*31+str.charCodeAt(i))|0}return"h"+(h>>>0)}
+function setStatus(el,txt,spin){el.innerHTML=(spin?'<span class="spin"></span>':'')+(txt||'')}
+
+/* ---- IndexedDB cache untuk vektor ---- */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("se2026_kb",1);r.onupgradeneeded=()=>r.result.createObjectStore("vec");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbGet(k){const db=await idb();return new Promise(r=>{const t=db.transaction("vec").objectStore("vec").get(k);t.onsuccess=()=>r(t.result||null);t.onerror=()=>r(null)})}
+async function idbSet(k,v){const db=await idb();return new Promise(r=>{const t=db.transaction("vec","readwrite").objectStore("vec").put(v,k);t.oncomplete=t.onsuccess=()=>r()})}
+
+/* ---- Gemini ---- */
+function baseURL(model){return `https://generativelanguage.googleapis.com/v1beta/models/${model}`}
+async function embedBatch(texts){
+  const key=ls("se_key");const reqs=texts.map(t=>({model:"models/"+EMBED_MODEL,content:{parts:[{text:t}]}}));
+  const r=await fetch(`${baseURL(EMBED_MODEL)}:batchEmbedContents?key=${key}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({requests:reqs})});
+  if(!r.ok)throw new Error("Embedding gagal: "+r.status+" "+(await r.text()).slice(0,200));
+  const d=await r.json();return d.embeddings.map(e=>e.values);
+}
+async function embedOne(text){return (await embedBatch([text]))[0]}
+function cos(a,b){let d=0,na=0,nb=0;for(let i=0;i<a.length;i++){d+=a[i]*b[i];na+=a[i]*a[i];nb+=b[i]*b[i]}return d/(Math.sqrt(na)*Math.sqrt(nb)+1e-9)}
+
+async function buildIndex(force){
+  const key=ls("se_key");if(!key){setStatus($("#kbStatus"),"Isi API key dulu untuk meng-index.");return}
+  kbHash=hash(KB.map(c=>c.id).join("")+KB.length);
+  if(!force){const cached=await idbGet(kbHash);if(cached&&cached.length===KB.length){VEC=cached;setStatus($("#kbStatus"),`Index siap (cache): ${KB.length} potongan dari ${new Set(KB.map(c=>c.sumber)).size} dokumen.`);return}}
+  setStatus($("#kbStatus"),`Meng-embed ${KB.length} potongan (sekali saja, lalu di-cache)...`,true);
+  const vecs=[];const B=40;
+  for(let i=0;i<KB.length;i+=B){
+    const part=await embedBatch(KB.slice(i,i+B).map(c=>c.teks));
+    vecs.push(...part);
+    setStatus($("#kbStatus"),`Meng-embed ${Math.min(i+B,KB.length)}/${KB.length}...`,true);
+  }
+  VEC=vecs;await idbSet(kbHash,vecs);
+  setStatus($("#kbStatus"),`Index siap: ${KB.length} potongan dari ${new Set(KB.map(c=>c.sumber)).size} dokumen.`);
+}
+
+async function retrieve(q){
+  const qv=await embedOne(q);
+  return KB.map((c,i)=>({c,s:cos(qv,VEC[i])})).sort((a,b)=>b.s-a.s).slice(0,TOP_K).map(x=>x.c);
+}
+
+async function generate(q,ctx){
+  const key=ls("se_key"),model=$("#model").value,sys=$("#sysPrompt").value;
+  const ctxText=ctx.map((c,i)=>`[${i+1}] (Sumber: ${c.sumber}, hal. ${c.hal})\n${c.teks}`).join("\n\n");
+  const body={
+    systemInstruction:{parts:[{text:sys}]},
+    contents:[{role:"user",parts:[{text:`KONTEKS:\n${ctxText}\n\nPERTANYAAN PETUGAS:\n${q}`}]}],
+    generationConfig:{temperature:0.2,responseMimeType:"application/json"}
+  };
+  const r=await fetch(`${baseURL(model)}:generateContent?key=${key}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error("Generate gagal: "+r.status+" "+(await r.text()).slice(0,200));
+  const d=await r.json();
+  const txt=(d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("");
+  return JSON.parse(txt.replace(/```json|```/g,"").trim());
+}
+
+/* ====================== RENDER ====================== */
+function render(a,ctx,ms){
+  const esc=s=>(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  let h=`<div class="card">`;
+  h+=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span class="pill ${a.keyakinan||'sedang'}">keyakinan: ${a.keyakinan||'-'}</span>
+        <span class="muted">${(ms/1000).toFixed(1)} dtk</span></div>`;
+  h+=`<div class="ans-head">${a.kode?`<div class="kode">${esc(a.kode)}</div>`:''}<div>${esc(a.rekomendasi)}</div></div>`;
+  if(a.alasan){h+=`<div class="sect"><h4>Alasan</h4><div>${esc(a.alasan)}</div></div>`}
+  if(a.rujukan&&a.rujukan.length){h+=`<div class="sect"><h4>Rujukan</h4>`+a.rujukan.map(r=>`<div class="ref"><b>${esc(r.sumber)}</b> — ${esc(r.poin)}</div>`).join("")+`</div>`}
+  if(a.alternatif&&a.alternatif.length){h+=`<div class="sect"><h4>Kalau kondisinya beda</h4>`+a.alternatif.map(x=>`<div class="alt"><b>${esc(x.kondisi)}</b> → ${esc(x.maka)}</div>`).join("")+`</div>`}
+  if(a.probing&&a.probing.length){h+=`<div class="sect"><h4>Tanyakan ke responden</h4>`+a.probing.map(p=>`<div class="probe">${esc(p)}</div>`).join("")+`</div>`}
+  h+=`<details><summary>Potongan sumber yang dipakai (${ctx.length})</summary>`+ctx.map(c=>`<div class="muted" style="margin:6px 0"><b>${esc(c.sumber)}</b> hal.${c.hal}<br>${esc(c.teks.slice(0,260))}…</div>`).join("")+`</details>`;
+  h+=`</div>`;
+  $("#answer").innerHTML=h;
+}
+
+/* ====================== EVENTS ====================== */
+$("#saveKey").onclick=async()=>{
+  const k=$("#apiKey").value.trim();if(!k){alert("Masukkan API key");return}
+  ls("se_key",k);ls("se_model",$("#model").value);$("#keyWarn").style.display="block";
+  await buildIndex(false);
+};
+$("#kbFile").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=async()=>{try{const d=JSON.parse(rd.result);KB=d.chunks||d;VEC=null;setStatus($("#kbStatus"),`Dimuat: ${KB.length} potongan. Klik "Simpan"/"Index ulang" untuk meng-embed.`);await buildIndex(false)}catch(err){alert("File tidak valid: "+err.message)}};
+  rd.readAsText(f);
+};
+$("#reindex").onclick=()=>buildIndex(true);
+$("#ask").onclick=async()=>{
+  const q=$("#q").value.trim();if(!q){return}
+  if(!ls("se_key")){alert("Simpan API key dulu");return}
+  if(!VEC){await buildIndex(false);if(!VEC)return}
+  const t0=performance.now();$("#ask").disabled=true;setStatus($("#askStatus"),"Mencari sumber & menyusun jawaban...",true);
+  try{
+    const ctx=await retrieve(q);
+    const a=await generate(q,ctx);
+    render(a,ctx,performance.now()-t0);
+    setStatus($("#askStatus"),"");
+  }catch(err){$("#answer").innerHTML=`<div class="card"><div class="warn" style="display:block">${err.message}</div></div>`;setStatus($("#askStatus"),"")}
+  $("#ask").disabled=false;
+};
+
+/* contoh pertanyaan */
+["Warung jual nasi bungkus titipan tapi nyeduh kopi di tempat, kategori apa?",
+ "Agen BRILink berdiri sendiri masuk KBLI apa?",
+ "Mahasiswi kos di kota lain, masih di KK ortu — pencatatannya gimana?",
+ "Menyewakan kamar kos bulanan, Kategori M atau I?"]
+ .forEach(t=>{const c=document.createElement("span");c.className="chip";c.textContent=t;c.onclick=()=>{$("#q").value=t};$("#chips").appendChild(c)});
+
+/* init */
+(async function init(){
+  $("#sysPrompt").value=DEFAULT_SYS;
+  if(ls("se_key")){$("#apiKey").value=ls("se_key");$("#keyWarn").style.display="block"}
+  if(ls("se_model")){$("#model").value=ls("se_model")}
+  // coba muat knowledge_base.json otomatis (berfungsi bila dijalankan via server lokal)
+  try{const r=await fetch("knowledge_base.json");if(r.ok){const d=await r.json();KB=d.chunks||d;setStatus($("#kbStatus"),`knowledge_base.json termuat: ${KB.length} potongan.`)}}
+  catch(e){setStatus($("#kbStatus"),"Pakai KB demo (4 potongan). Muat knowledge_base.json untuk versi lengkap.")}
+  if(ls("se_key"))buildIndex(false);
+})();
+</script>
+</body>
+</html>
